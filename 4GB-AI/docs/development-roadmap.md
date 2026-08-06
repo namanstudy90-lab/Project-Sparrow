@@ -1,6 +1,6 @@
 # Development Roadmap — Project Sparrow
 
-**Version:** 1.0 · **Date:** 2026-08-06 · **Status:** Sprint 1 complete, Sprint 2 ready
+**Version:** 2.0 · **Date:** 2026-08-06 · **Status:** Sprint 2 complete, Sprint 3 ready
 
 ---
 
@@ -12,10 +12,12 @@ This roadmap breaks Sparrow into five milestones (v0.1 → v1.0), each with clea
 
 ## Milestone 1: v0.1 — Skeleton (Engine + Chat + Memory Store)
 **Target:** 2026-08 (Sprint 1-2)  
-**Status:** ~85% complete
+**Status: ✅ Complete** (with Sprint 2 infrastructure)
 
 ### Goal
 Minimal headless assistant: config → logging → brain (Ollama HTTP) → SQLite FTS5 memory → CLI chat loop. First S-criterion measurements.
+
+**Status update (2026-08-06):** completed with Sprint 2 — benchmark harness, 84 tests, first S-measurements recorded (S2 idle ✅ 24.6 MB; S3 startup ✅ 0.2 s; **S4 latency ❌** 0.76 tok/s — swap-bound with desktop open).
 
 ### Deliverables
 | Item | Path | Status |
@@ -28,9 +30,13 @@ Minimal headless assistant: config → logging → brain (Ollama HTTP) → SQLit
 | Rule-based fact extraction (pluggable) | `sparrow/memory/extract.py` | ✅ Done |
 | Headless CLI chat loop | `sparrow/cli.py` | ✅ Done |
 | Package entry point | `sparrow/__main__.py` | ✅ Done |
-| Benchmark harness | `sparrow/benchmark.py` | 🔄 Next |
-| Unit tests (stdlib unittest) | `tests/` | 🔄 Next |
-| S2/S3/S4 measurements | `benchmarks/results/` | 🔄 Next |
+| **Event Bus backbone** | `sparrow/events.py` | ✅ Done (Sprint 2) |
+| **Module Loader + wrappers** | `sparrow/modules/` | ✅ Done (Sprint 2) |
+| **Benchmark framework + history** | `sparrow/benchmark/` | ✅ Done (Sprint 2) |
+| **Error taxonomy** | `sparrow/errors.py` | ✅ Done (Sprint 2) |
+| Benchmark harness | `sparrow/benchmark/` | ✅ Done |
+| Unit tests (stdlib unittest) | `tests/` | ✅ 84 tests, all green |
+| S2/S3/S4 measurements | `benchmarks/results/` | ✅ First run recorded; S4 FAIL pending trim fix |
 
 ### Dependencies
 - Ollama running with `qwen2.5:3b-instruct` (already verified)

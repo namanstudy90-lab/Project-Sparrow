@@ -1,8 +1,12 @@
-"""Structured JSONL logging for Sparrow.
+"""Structured JSONL logging for Sparrow (Sprint 2: full event coverage).
 
-Single-responsibility logger: emits one JSON object per line with an
-`event` field plus structured fields. Rotation is size-bounded.
-No network sink by default. Never logs raw prompts/tokens (privacy).
+Logs startup/shutdown, errors, warnings, module load/unload, tool
+execution, memory operations, and benchmark results — all as structured
+JSON lines with an `event` field, sized rotation, and a never-network
+sink. Never logs raw prompts/tokens (privacy, R12).
+
+Event naming convention: `domain.verb` (session.start, cli.turn,
+brain.chat, module.loaded, tool.exec, memory.stored, benchmark.run).
 """
 
 from __future__ import annotations
@@ -18,6 +22,7 @@ _LEVELS = {
     "INFO": 20,
     "WARNING": 30,
     "ERROR": 40,
+    "CRITICAL": 50,
 }
 
 
@@ -32,36 +37,44 @@ class SparrowLogger:
         self.dir = pathlib.Path(directory).expanduser()
         self.dir.mkdir(parents=True, exist_ok=True)
         self.level = _LEVELS.get(level.upper(), 20)
-        self.max_bytes = max(1024, max_bytes)
+        self.max_bytes = max_bytes
         self.backups = max(0, backups)
         self._path = self.dir / "sparrow.log"
+        self._pending = 0
         self._lock = threading.Lock()
 
     def _rotate(self) -> None:
-        if not self._path.exists() or self._path.stat().st_size < self.max_bytes:
+        if not self._path.exists():
             return
-        for i in range(self.backups, 0, -1):
-            dst = self._path.with_suffix(f".log.{i}")
-            src = self._path if i == 1 else self._path.with_suffix(f".log.{i - 1}")
-            if src.exists():
-                dst.unlink(missing_ok=True)
-                os.replace(src, dst)
+        if self._path.stat().st_size + self._pending > self.max_bytes:
+            self._pending = 0
+            for i in range(self.backups, 0, -1):
+                dst = self._path.with_suffix(f".log.{i}")
+                src = self._path if i == 1 else self._path.with_suffix(f".log.{i - 1}")
+                if src.exists():
+                    dst.unlink(missing_ok=True)
+                    os.replace(src, dst)
 
     def _log(self, level: str, event: str, **fields) -> None:
         if _LEVELS.get(level.upper(), 20) < self.level:
             return
+        if "event" in fields:
+            sub = fields.pop("event")
+            event = f"{event}.{sub}"
         record = {
-            "ts": time.time(),
+            "ts": round(time.time(), 4),
             "level": level.upper(),
             "event": event,
             "pid": os.getpid(),
         }
         record.update(fields)
         line = json.dumps(record, default=str)
+        self._pending = len(line) + 1
         with self._lock:
             self._rotate()
             with self._path.open("a") as fh:
                 fh.write(line + "\n")
+        self._pending = 0
 
     def debug(self, event: str, **fields) -> None:
         self._log("DEBUG", event, **fields)
@@ -75,8 +88,19 @@ class SparrowLogger:
     def error(self, event: str, **fields) -> None:
         self._log("ERROR", event, **fields)
 
+    def critical(self, event: str, **fields) -> None:
+        self._log("CRITICAL", event, **fields)
+
     def timing(self, operation: str, seconds: float, **fields) -> None:
         self._log("INFO", "timing", operation=operation, seconds=round(seconds, 4), **fields)
+
+    def benchmark(self, name: str, metrics: dict) -> None:
+        """One JSON line per benchmark run — the raw material of history."""
+        self._log("INFO", "benchmark", name=name, metrics=metrics)
+
+    def module(self, action: str, module: str, **fields) -> None:
+        """Log module load/unload/error uniformly (Task 4)."""
+        self._log("INFO", f"module.{action}", module=module, **fields)
 
     @property
     def path(self) -> pathlib.Path:

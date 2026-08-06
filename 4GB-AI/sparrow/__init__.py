@@ -3,4 +3,4 @@
 v0.1 foundation package: config, logging, memory, brain, CLI.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
