@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Runtime data (never commit user data)
+memory/
+*.db
+*.db-wal
+*.db-shm
+~/.local/share/sparrow/
+
+# Benchmark tmp
+.benchmarks/
